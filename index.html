@@ -331,7 +331,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <script>
 function mkPieces(nums){return nums.map((n,i)=>({id:`p${String(i+1).padStart(2,"0")}`,label:`No.${n}`,file:`${String(i+1).padStart(2,"0")}.pdf`}))}
-const CONFIG={endpointUrl:"https://script.google.com/macros/s/AKfycbwXDUl5NykDwOPti0NFqSNc1IZRjMl3WhUpAjgcISPE_YVJQnkRy1WDmwc9A9AlEmWrvw/exec",studyId:"guitar_difficulty_2026",editions:[
+const CONFIG={endpointUrl:"https://script.google.com/macros/s/AKfycbwXDUl5NykDwOPti0NFqSNc1IZRjMl3WhUpAjgcISPE_YVJQnkRy1WDmwc9A9AlEmWrvw/exec",editions:[
   {id:"edition1",label:"カルカッシ：小原安正・聖子版",folder:"pdf/edition1",pieces:mkPieces([1,2,3,4,5,6,7,8,9,10])},
   {id:"edition2",label:"ソル：セゴビア版",folder:"pdf/edition2",pieces:mkPieces([1,2,3,4,5,6,7,8,9,10])},
   /* TODO: 阿部保夫版の実際の10曲の番号を確認して置き換えてください（下のメッセージ参照） */
