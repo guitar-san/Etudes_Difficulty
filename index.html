@@ -172,6 +172,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .status.ok{color:var(--ok)}
 .status.error{color:var(--bad)}
 
+/* ---------- sending overlay ---------- */
+.sending{display:none;position:fixed;inset:0;z-index:80;background:rgba(20,15,9,.6);align-items:center;justify-content:center;padding:20px}
+body.is-sending .sending{display:flex}
+.sending-panel{background:var(--panel);border-radius:var(--radius);padding:32px 28px;max-width:420px;text-align:center;box-shadow:var(--shadow-2)}
+.sending-panel h2{margin:14px 0 8px}
+.sending-panel p{margin:6px 0;color:var(--ink-soft);font-size:14px}
+.spinner{width:44px;height:44px;margin:0 auto;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
 /* ---------- misc ---------- */
 .download{display:inline-block;background:var(--gold-soft);color:var(--accent-ink);padding:11px 16px;border-radius:var(--radius-sm);text-decoration:none;font-weight:700;border:1px solid #e3cb95}
 .modal{display:none;position:fixed;inset:0;background:rgba(20,15,9,.72);z-index:60}
@@ -302,6 +311,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <div class="field"><label>預金口座名義（フリガナ） *</label><input id="accountHolderKana"></div>
     </div>
   </div>
+  <div class="notice" style="margin-top:14px">「回答と支払い情報を送信」を押すと、送信に<b>数十秒ほど</b>かかることがあります。<b>受付IDが表示されるまで</b>、画面を閉じたり戻ったりせずにお待ちください。</div>
   <div id="finalStatus" class="status"></div>
 </section>
 
@@ -320,6 +330,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="nav">
   <button id="back" class="secondary" style="display:none">戻る</button>
   <button id="next" class="primary">次へ</button>
+</div>
+
+<div class="sending" role="alertdialog" aria-live="assertive" aria-label="送信中">
+  <div class="sending-panel">
+    <div class="spinner"></div>
+    <h2>送信しています…</h2>
+    <p>数十秒ほどかかることがあります。</p>
+    <p><b>受付IDが表示されるまで、画面を閉じずにお待ちください。</b></p>
+  </div>
 </div>
 
 <div id="modal" class="modal">
@@ -384,7 +403,7 @@ document.getElementById("sameResidentAddress").addEventListener("change",toggleP
 function payment(){const same=document.getElementById("sameResidentAddress").checked,t=val("bankType");return{action:"paymentDetails",studyId:CONFIG.studyId,participantId:state.participantId,name:val("payName"),nameKana:val("payNameKana"),affiliation:val("payAffiliation"),jobTitle:val("payJobTitle"),birthDate:val("birthDate"),phone:val("phone"),email:val("payEmail"),currentPostal:val("currentPostal"),currentAddress:val("currentAddress"),sameResidentAddress:same,residentPostal:same?"":val("residentPostal"),residentAddress:same?"":val("residentAddress"),bankType:t,bankName:t==="other"?val("bankName"):"ゆうちょ銀行",bankCode:t==="other"?val("bankCode"):"9900",branchName:t==="other"?val("branchName"):"",branchCode:t==="other"?val("branchCode"):"",yuchoSymbol:t==="yucho"?val("yuchoSymbol"):"",yuchoNumber:t==="yucho"?val("yuchoNumber"):"",yuchoBranchNumber:t==="yucho"?val("yuchoBranchNumber"):"",accountNumber:t==="other"?val("accountNumber"):"",depositType:val("depositType"),accountHolder:val("accountHolder"),accountHolderKana:val("accountHolderKana"),clientTimestamp:new Date().toISOString()}}
 function calcAge(dobStr){const dob=new Date(dobStr);if(isNaN(dob))return null;const today=new Date();let age=today.getFullYear()-dob.getFullYear();const m=today.getMonth()-dob.getMonth();if(m<0||(m===0&&today.getDate()<dob.getDate()))age--;return age}
 function validatePayment(){for(const id of ["payName","payNameKana","payAffiliation","payJobTitle","birthDate","phone","payEmail","currentPostal","currentAddress","bankType","depositType","accountHolder","accountHolderKana"]){if(!val(id)){alert("支払い情報の必須項目を入力してください。");return false}}const age=calcAge(val("birthDate"));if(age===null||age<18){alert("本調査は18歳以上の方を対象としています。生年月日をご確認ください。");return false}if(!document.getElementById("payEmail").checkValidity()){alert("メールアドレスを確認してください。");return false}if(!document.getElementById("sameResidentAddress").checked&&(!val("residentPostal")||!val("residentAddress"))){alert("住民登録住所を入力するか、現住所と同じを選択してください。");return false}if(val("bankType")==="other"){if(["bankName","bankCode","branchName","branchCode","accountNumber"].some(id=>!val(id))){alert("金融機関・支店・口座情報を入力してください。");return false}if(!/^\d{4}$/.test(val("bankCode"))||!/^\d{3}$/.test(val("branchCode"))||!/^\d{1,7}$/.test(val("accountNumber"))){alert("金融機関コード4桁、支店コード3桁、口座番号7桁以内を確認してください。");return false}}if(val("bankType")==="yucho"&&(!/^\d{1,5}$/.test(val("yuchoSymbol"))||!/^\d{8}$/.test(val("yuchoNumber"))||!/^\d{3}$/.test(val("yuchoBranchNumber")))){alert("ゆうちょの記号（5桁以内）・8桁の番号・3桁の店番を確認してください。");return false}return true}
-async function submitAll(){const st=document.getElementById("finalStatus"),btn=document.getElementById("next");if(!validatePayment())return;btn.disabled=true;btn.textContent="送信中…";const s=survey(),p=payment();try{await post(s);await post(p);document.getElementById("doneParticipantId").textContent=state.participantId;document.body.classList.add("done");scrollTo({top:0,behavior:"instant"})}catch(e){st.className="status error";st.textContent="送信できませんでした。通信環境を確認してください。";btn.disabled=false;btn.textContent="もう一度送信"}}
+async function submitAll(){const st=document.getElementById("finalStatus"),btn=document.getElementById("next");if(!validatePayment())return;btn.disabled=true;btn.textContent="送信中…";document.getElementById("back").disabled=true;document.body.classList.add("is-sending");const s=survey(),p=payment();try{await post(s);await post(p);document.getElementById("doneParticipantId").textContent=state.participantId;document.body.classList.remove("is-sending");document.body.classList.add("done");scrollTo({top:0,behavior:"instant"})}catch(e){document.body.classList.remove("is-sending");document.getElementById("back").disabled=false;st.className="status error";st.textContent="送信できませんでした。通信環境を確認してください。";btn.disabled=false;btn.textContent="もう一度送信"}}
 togglePaymentFields();show(0);
 </script>
 </body></html>
